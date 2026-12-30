@@ -70,19 +70,31 @@ against the retrieved set.
 | **NFR2** — groundedness | Insufficient-evidence path returns refusal without LLM | `retrieve()` + `answer()` |
 | **NFR6** — maintainability | Index manifest records embedding model, chunk count, hashes | `index_manifest.json` |
 
-## 6. Known limitations (carried into Lab 6)
+## 6. Known limitations 
 
-1. **Page-level provenance:** chunks produced by the Week 3 whole-document
-   splitter have `page = null`. Citations therefore reference `source` only,
-   not page. A page-aware splitter is planned for Lab 7.
-2. **Relevance threshold not tuned:** `min_score = 0.30` is a starting value.
-   It will be calibrated against the Lab 6 evaluation set.
-3. **Mock LLM by default:** the notebook runs end-to-end without an API key
-   using `mock_llm()`. The evaluation in Lab 6 must set `USE_REAL_LLM = True`
-   (or the course-approved equivalent) before taking final metrics.
-4. **Guardrail regexes are conservative:** some in-scope queries may be
-   falsely refused if they lack a scope keyword. This is the accepted
-   trade-off (false refuse > false accept) for a health-adjacent system.
+1. **Embedding model is general-purpose.** `all-MiniLM-L6-v2` was not
+   fine-tuned on clinical text. Retrieval on diabetes-specific terminology
+   (e.g., "SGLT2 inhibitor", "eGFR", "metformin dosage") may be weaker
+   than on general language. To be measured in Lab 6.
+
+2. **Relevance threshold not tuned.** `min_score = 0.30` is a starting
+   value, not a calibrated threshold. It will be tuned against the Lab 6
+   evaluation set.
+
+3. **Mock LLM by default.** The notebook runs end-to-end using `mock_llm()`
+   so it can be verified without an API key. Final evaluation in Lab 6 must
+   set `USE_REAL_LLM = True` (or use the course-approved model).
+
+4. **Source field normalisation.** The Week 3 `prepared_text.jsonl` used
+   `source_file` (real filename) plus `source_id`, `url`, `title`, `locator`,
+   and `page` — not `source`. Lab 5 normalised `source_file → source` while
+   preserving all other provenance fields. No provenance was lost.
+
+5. **Guardrail regexes are conservative.** Scope, emergency, and clinical
+   patterns are hand-written and may falsely refuse some valid in-scope
+   queries. This is the accepted trade-off (false refuse > false accept)
+   for a health-adjacent system. False-refusal rate will be measured in
+   Lab 6.
 
 ## 7. Artefact index
 
