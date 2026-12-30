@@ -1,0 +1,25 @@
+{
+  "pipeline_version": "week5-v1",
+  "generated_at_utc": "2026-12-29T20:34:33.304589+00:00",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "vector_store": "faiss.IndexFlatIP (cosine on normalised vectors)",
+  "num_chunks": 2000,
+  "prepared_source": {
+    "file": "data/processed/prepared_text.jsonl",
+    "sha256": "dc9e2d8edd48b34a421b2eadcaf25ff897b49a77dfe09e89adce56f22ba2c486",
+    "chunks": 2000
+  },
+  "index_file": {
+    "file": "rag/index.faiss",
+    "sha256": "e9246a438c0174e42db0a0421c2e5efe8d90837a8e8ec6a9952d0eb21ddd6422"
+  },
+  "payload_file": {
+    "file": "rag/index_payload.jsonl",
+    "sha256": "39dac05598ede8932a88b89f2825d70c61e15f849eed6a21c39f00e39175c997"
+  },
+  "known_limitations": [
+    "page is null for chunks produced by whole-document splitter (Week 3).",
+    "retrieval relevance threshold not tuned on a labelled set yet (Lab 6)."
+  ]
+}
