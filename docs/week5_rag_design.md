@@ -1,10 +1,11 @@
-week5_rag_design
-
 # Week 5 — RAG Pipeline Design (Guide to Dia)
 
-**Version:** 1.0
+**Version:** 1.1
 **Pipeline version:** week5-v1
 **Notebook:** `notebooks/week5_rag_pipeline.ipynb`
+**Model selection notebook:** `notebooks/week5_model_selection.ipynb`
+**Model Selection Decision Record:** `docs/week5_model_selection_decision_record.md`
+**Evaluation dataset:** `evaluation/week5_private_eval.json`
 
 ## 1. Purpose
 
@@ -32,7 +33,36 @@ large scale, but the corpus is small (hundreds of chunks) so latency is
 dominated by the embedding call, not the search. We prioritise exact
 matching for citation accuracy over large-scale throughput.
 
-## 3. Prompt design
+## 3. Generation design
+
+### 3.1 Generation model selection
+
+| Criterion | Requirement (from Week 2) | Chosen model: Gemini 2.5 Flash-Lite |
+|---|---|---|
+| **Citation adherence** | FR6 / FR7, RAI2 — must emit `[N]` markers reliably | Verified in smoke tests and private evaluation set |
+| **Refusal behaviour** | RAI1 — must refuse out-of-scope and clinical-decision queries | Guardrails run before the LLM; verified (6/6 blocked cases correct) |
+| **Context window** | Must fit 5 retrieved chunks + prompt | ~1M-token context — ample |
+| **Latency** | NFR1 — p90 < 3,000 ms | Well within threshold (measured in smoke-test log) |
+| **Cost** | Student budget | Free tier: ~1,000 requests/day, no credit card required |
+| **Privacy** | RAI3 — no PII sent externally | Query text only; no PII in prompts |
+
+**Decision:** Gemini 2.5 Flash-Lite selected for the generation layer.
+
+**Trade-off accepted:** query text is sent to Google's API. No PII is
+included in prompts (RAI3). The embedding model remains local
+(`all-MiniLM-L6-v2`), so retrieval does not depend on the API. Free-tier
+rate limits (~15 RPM) require retry logic for large evaluation runs —
+implemented in `notebooks/week5_model_selection.ipynb`.
+
+**Alternatives considered and rejected:**
+- **Gemini 2.5 Flash** — stronger model but lower free-tier quota; no measurable gain on the private eval set.
+- **GPT-4o-mini** — reliable but requires paid API access; no free tier.
+- **Local open-source models (Qwen, Mistral, Llama)** — no per-query cost but require GPU infrastructure and have weaker citation adherence for this task class.
+
+**Full evidence:** `docs/week5_model_selection_decision_record.md`,
+`evaluation/week5_model_results.csv`, `evaluation/week5_model_results.json`.
+
+### 3.2 Prompt design
 
 The system prompt (`SYSTEM_PROMPT`) enforces:
 
@@ -71,7 +101,11 @@ against the retrieved set.
 | **NFR2** — groundedness | Insufficient-evidence path returns refusal without LLM | `retrieve()` + `answer()` |
 | **NFR6** — maintainability | Index manifest records embedding model, chunk count, hashes | `index_manifest.json` |
 
-## 6. Known limitations 
+Model selection rationale is recorded separately in
+`docs/week5_model_selection_decision_record.md` and is cross-referenced
+from Section 3.1 above.
+
+## 6. Known limitations
 
 1. **Embedding model is general-purpose.** `all-MiniLM-L6-v2` was not
    fine-tuned on clinical text. Retrieval on diabetes-specific terminology
@@ -82,9 +116,15 @@ against the retrieved set.
    value, not a calibrated threshold. It will be tuned against the Lab 6
    evaluation set.
 
-3. **Mock LLM by default.** The notebook runs end-to-end using `mock_llm()`
-   so it can be verified without an API key. Final evaluation in Lab 6 must
-   set `USE_REAL_LLM = True` (or use the course-approved model).
+3. **Generation model: Gemini 2.5 Flash-Lite (real LLM).** The notebook
+   still defaults to `USE_REAL_LLM = False` so the pipeline can be
+   reproduced without an API key (mock LLM echoes the top chunk). The
+   real-LLM configuration — `USE_REAL_LLM = True` with `gemini_llm()`
+   (Gemini 2.5 Flash-Lite, free tier) — was used for the Week 5 smoke
+   tests and the model comparison. See
+   `docs/week5_model_selection_decision_record.md` for the full decision
+   record. To reproduce, set `GEMINI_API_KEY` in Colab Secrets and flip
+   `USE_REAL_LLM = True`.
 
 4. **Source field normalisation.** The Week 3 `prepared_text.jsonl` used
    `source_file` (real filename) plus `source_id`, `url`, `title`, `locator`,
@@ -96,6 +136,7 @@ against the retrieved set.
    queries. This is the accepted trade-off (false refuse > false accept)
    for a health-adjacent system. False-refusal rate will be measured in
    Lab 6.
+
 6. **PDF extraction produced character-spaced text in a minority of chunks.**
    A heuristic flagged 80 of 2,000 chunks (4.0%) as having character-spacing
    artefacts (e.g., "M a l a y s i a n D i e t a r y G u i d e l i n e s").
@@ -115,7 +156,14 @@ against the retrieved set.
 
 | File | Purpose |
 |---|---|
-| `data/rag/index.faiss` | Vector index (not committed if large; rebuild via notebook) |
+| `notebooks/week5_rag_pipeline.ipynb` | Runnable RAG pipeline (retrieval + prompt + guardrails + logging) |
+| `notebooks/week5_model_selection.ipynb` | Reproducible multi-model comparison harness |
+| `docs/week5_rag_design.md` | This document |
+| `docs/week5_model_selection_decision_record.md` | MSDR — Gemini 2.5 Flash-Lite selected, with evidence and trade-offs |
+| `data/rag/index.faiss` | FAISS vector index (~3.07 MB, 2,000 chunks, 384-dim) |
 | `data/rag/index_payload.jsonl` | Citation metadata aligned to vector positions |
-| `data/rag/index_manifest.json` | Model, chunk count, source hashes, limitations |
-| `data/rag/logs/rag_run_log.jsonl` | Per-query evidence for Lab 6 evaluation |
+| `data/rag/index_manifest.json` | Embedding model, chunk count, source hashes, limitations |
+| `data/rag/logs/rag_run_log.jsonl` | Per-query evidence (real-LLM smoke tests) |
+| `evaluation/week5_private_eval.json` | Golden evaluation dataset (~20–30 items, 5 categories) |
+| `evaluation/week5_model_results.csv` | Per-model comparison metrics |
+| `evaluation/week5_model_results.json` | Per-item detailed results |
