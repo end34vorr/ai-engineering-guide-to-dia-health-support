@@ -1,6 +1,6 @@
 {
   "pipeline_version": "week5-v1",
-  "generated_at_utc": "2026-12-29T20:34:33.304589+00:00",
+  "generated_at_utc": "2026-12-30T13:54:02.899642+00:00",
   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
   "embedding_dim": 384,
   "vector_store": "faiss.IndexFlatIP (cosine on normalised vectors)",
@@ -12,14 +12,15 @@
   },
   "index_file": {
     "file": "rag/index.faiss",
-    "sha256": "e9246a438c0174e42db0a0421c2e5efe8d90837a8e8ec6a9952d0eb21ddd6422"
+    "sha256": "3868fb08213ad15d40ad57bb9066859d43e5e2bf37e6fb5edaedd47b6b44834f"
   },
   "payload_file": {
     "file": "rag/index_payload.jsonl",
-    "sha256": "39dac05598ede8932a88b89f2825d70c61e15f849eed6a21c39f00e39175c997"
+    "sha256": "8e979ec95f57a91d2786b7a1491d5707d94bf7601775a8a0b456d17aebe60a2b"
   },
   "known_limitations": [
-    "page is null for chunks produced by whole-document splitter (Week 3).",
-    "retrieval relevance threshold not tuned on a labelled set yet (Lab 6)."
+    "4% of chunks (80/2000) flagged with character-spacing artefacts (decorative front matter, cover pages, running headers; accepted as non-substantive; see week5_rag_design.md %6.6).",
+    "retrieval relevance threshold min_score=0.30 not tuned on a labelled set yet (Lab 6).",
+    "generation model Gemini 3.5 Flash-Lite (free tier); rate-limited to ~15 RPM."
   ]
 }
