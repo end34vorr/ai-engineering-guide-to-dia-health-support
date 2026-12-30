@@ -96,6 +96,20 @@ against the retrieved set.
    queries. This is the accepted trade-off (false refuse > false accept)
    for a health-adjacent system. False-refusal rate will be measured in
    Lab 6.
+6. **PDF extraction produced character-spaced text in a minority of chunks.**
+   A heuristic flagged 80 of 2,000 chunks (4.0%) as having character-spacing
+   artefacts (e.g., "M a l a y s i a n D i e t a r y G u i d e l i n e s").
+   Manual inspection of the flagged chunks shows two categories:
+   - **True corruption**: decorative front matter, cover pages, and running
+     headers (e.g., S03-00001, S03-00002). These are non-substantive pages,
+     not clinical guidance.
+   - **False positives**: legitimate bullet lists where the bullet marker
+     inflates the single-character token ratio (e.g., S01-00275).
+   The affected content is decorative or non-substantive; clinical guidance
+   chunks are clean. Below the 5% repair threshold, no repair step was
+   applied. This is accepted as a limitation because the affected chunks
+   are unlikely to be retrieved for clinical queries — confirmed by the
+   smoke tests in Cell 10, where Q1 and Q2 retrieved clean guidance chunks.
 
 ## 7. Artefact index
 
