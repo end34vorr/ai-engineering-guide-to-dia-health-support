@@ -18,13 +18,14 @@ The pipeline follows the pattern:
 
 ## 2. Retrieval design
 
-| Item | Choice | Rationale |
-|---|---|---|
-| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` (384-d) | Free, fast, adequate quality for short medical chunks; runs on CPU in Colab |
-| Vector store | `faiss.IndexFlatIP` on L2-normalised vectors (= cosine similarity) | Exact search; small corpus; zero infra |
-| Top-k | 5 | Balances context size and recall |
-| Minimum relevance score | 0.30 (initial, to be tuned in Lab 6) | Low enough not to over-refuse, high enough to reject clearly off-topic retrievals |
-| Payload fields carried through retrieval | `record_id`, `source`, `source_sha256`, `page`, `text`, `processing` | Required for citations and provenance |
+| Component | Configuration / Choice | Rationale |
+| :--- | :--- | :--- |
+| **Input Corpus** | `data/pipeline_v1/documents/prepared_text.jsonl` | Pre-chunked clinical & public health guidelines (MOH T2DM CPG 6th Ed, Malaysian Dietary Guidelines 2020, WHO Diabetes Report 2016). |
+| **Embedding Model** | `sentence-transformers/all-MiniLM-L6-v2` (384-dim) | Lightweight, fast local CPU/GPU inference with strong general semantic similarity; serves as the Week 5 baseline before domain tuning in Lab 6. |
+| **Vector Index** | `FAISS` (`IndexFlatIP` on L2-normalised vectors) | Exact cosine similarity search across ~2,000 chunks with sub-millisecond latency and a compact ~3.07 MB footprint (`rag/index.faiss`). |
+| **Retrieval Parameters** | `top_k = 5`, `min_score = 0.30` | Returns up to 5 candidate chunks while filtering out low-similarity noise prior to context assembly and guardrail checks. |
+| **Schema Normalisation** | `source_file` → `source` | Normalises Week 3's `source_file` field into the canonical `source` field expected by the Lab 5 ingestion and citation pipeline. |
+| **Provenance carried through retrieval** | `source`, `source_id`, `source_sha256`, `page`, `locator`, `url`, `title`, `processing` | Enables page-level citation and end-to-end traceability from answer → chunk → page → source document. |
 
 **Trade-off accepted:** exact search is slower than approximate ANN at
 large scale, but the corpus is small (hundreds of chunks) so latency is
