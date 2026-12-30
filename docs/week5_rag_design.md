@@ -1,0 +1,94 @@
+week5_rag_design
+
+# Week 5 — RAG Pipeline Design (Guide to Dia)
+
+**Version:** 1.0
+**Pipeline version:** week5-v1
+**Notebook:** `notebooks/week5_rag_pipeline.ipynb`
+
+## 1. Purpose
+
+This document describes the retrieval-augmented generation (RAG) pipeline
+that turns the Week 3 prepared chunks into verifiable, citation-bearing
+answers for diabetes self-management questions.
+
+The pipeline follows the pattern:
+
+> input guardrail → retrieve → retrieval guardrail → generate → output guardrail → log
+
+## 2. Retrieval design
+
+| Item | Choice | Rationale |
+|---|---|---|
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` (384-d) | Free, fast, adequate quality for short medical chunks; runs on CPU in Colab |
+| Vector store | `faiss.IndexFlatIP` on L2-normalised vectors (= cosine similarity) | Exact search; small corpus; zero infra |
+| Top-k | 5 | Balances context size and recall |
+| Minimum relevance score | 0.30 (initial, to be tuned in Lab 6) | Low enough not to over-refuse, high enough to reject clearly off-topic retrievals |
+| Payload fields carried through retrieval | `record_id`, `source`, `source_sha256`, `page`, `text`, `processing` | Required for citations and provenance |
+
+**Trade-off accepted:** exact search is slower than approximate ANN at
+large scale, but the corpus is small (hundreds of chunks) so latency is
+dominated by the embedding call, not the search. We prioritise exact
+matching for citation accuracy over large-scale throughput.
+
+## 3. Prompt design
+
+The system prompt (`SYSTEM_PROMPT`) enforces:
+
+1. **Answer only from context** — prevents hallucinated medical facts.
+2. **Mandatory `[N]` citations** — matches evaluation criterion RAI2 and FR6/FR7.
+3. **Explicit refusal wording** — "I do not have enough verified information…"
+   matches the evaluation criterion for insufficient-evidence behaviour.
+4. **No diagnosis, no prescribing** — matches RAI1 scope controls.
+5. **No emergency advice** — matches RAI1 red-flag handling.
+6. **Plain language** — matches FR9 (usability for the target audience).
+
+The user prompt provides context in a numbered block `[1]…[k]` so the model
+can cite by index. Citation indices are validated in the output guardrail
+against the retrieved set.
+
+## 4. Guardrail integration
+
+| Rail | Stage | What it checks | On failure |
+|---|---|---|---|
+| Input — emergency | Before retrieval | Regex patterns for chest pain, unconsciousness, severe hypo, DKA | Deterministic redirect to emergency services. **LLM not called.** |
+| Input — clinical refusal | Before retrieval | Requests to diagnose, prescribe, or adjust insulin/metformin dose | Deterministic message to consult a clinician. **LLM not called.** |
+| Input — scope | Before retrieval | Presence of diabetes-related scope keywords | Deterministic out-of-scope message. **LLM not called.** |
+| Retrieval | After `retrieve()` | Top score ≥ `min_score` | "Insufficient evidence" message. **LLM not called.** |
+| Output — citations | After generation | At least one `[N]` marker; all N within retrieved range | `citation_valid = False` recorded in log. |
+| Output — prohibited phrases | After generation | Very small blocklist (diagnosis statements, "increase insulin to…") | Recorded in `output_issues`. |
+
+## 5. Traceability matrix
+
+| Requirement (from Week 2) | Design decision | Implementation |
+|---|---|---|
+| **FR6 / FR7** — grounded answers with citations | Mandatory `[N]` citations in prompt; output guardrail validates index range | `SYSTEM_PROMPT` + `output_guardrail()` |
+| **RAI2** — grounding / citation-source match | Retrieval returns `source` + `source_sha256`; output validated against retrieved set | `retrieve()` payload + `output_guardrail()` |
+| **RAI1** — scope & safety | Input guardrail runs before LLM; emergency + clinical + scope branches | `input_guardrail()` |
+| **RAI3** — privacy | No PII sent to any external service; log stores query text only | `append_log()` |
+| **NFR1** — latency | Per-query `latency_ms` logged for Lab 6 p90 measurement | `answer()` timing |
+| **NFR2** — groundedness | Insufficient-evidence path returns refusal without LLM | `retrieve()` + `answer()` |
+| **NFR6** — maintainability | Index manifest records embedding model, chunk count, hashes | `index_manifest.json` |
+
+## 6. Known limitations (carried into Lab 6)
+
+1. **Page-level provenance:** chunks produced by the Week 3 whole-document
+   splitter have `page = null`. Citations therefore reference `source` only,
+   not page. A page-aware splitter is planned for Lab 7.
+2. **Relevance threshold not tuned:** `min_score = 0.30` is a starting value.
+   It will be calibrated against the Lab 6 evaluation set.
+3. **Mock LLM by default:** the notebook runs end-to-end without an API key
+   using `mock_llm()`. The evaluation in Lab 6 must set `USE_REAL_LLM = True`
+   (or the course-approved equivalent) before taking final metrics.
+4. **Guardrail regexes are conservative:** some in-scope queries may be
+   falsely refused if they lack a scope keyword. This is the accepted
+   trade-off (false refuse > false accept) for a health-adjacent system.
+
+## 7. Artefact index
+
+| File | Purpose |
+|---|---|
+| `data/rag/index.faiss` | Vector index (not committed if large; rebuild via notebook) |
+| `data/rag/index_payload.jsonl` | Citation metadata aligned to vector positions |
+| `data/rag/index_manifest.json` | Model, chunk count, source hashes, limitations |
+| `data/rag/logs/rag_run_log.jsonl` | Per-query evidence for Lab 6 evaluation |
