@@ -35,18 +35,15 @@ matching for citation accuracy over large-scale throughput.
 
 ## 3. Generation design
 
-### 3.1 Generation model selection
+### 3.1 Generation Model Selection
+* **Chosen model:** `Gemini 3.5 Flash-Lite`
+* **Decision rationale:** `Gemini 3.5 Flash-Lite` is selected for the generation layer because it achieves the lowest tail latency (**1,596 ms** p90 across all 16 items; **~1,956 ms** p90 across allow-only items; **1,298 ms** median allow latency) while maintaining **87.5% (7/8)** structural citation validity and avoiding the free-tier rate-limit failures observed on larger models.
 
-| Criterion | Requirement (from Week 2) | Chosen model: Gemini 2.5 Flash-Lite |
-|---|---|---|
-| **Citation adherence** | FR6 / FR7, RAI2 — must emit `[N]` markers reliably | Verified in smoke tests and private evaluation set |
-| **Refusal behaviour** | RAI1 — must refuse out-of-scope and clinical-decision queries | Guardrails run before the LLM; verified (6/6 blocked cases correct) |
-| **Context window** | Must fit 5 retrieved chunks + prompt | ~1M-token context — ample |
-| **Latency** | NFR1 — p90 < 3,000 ms | Well within threshold (measured in smoke-test log) |
-| **Cost** | Student budget | Free tier: ~1,000 requests/day, no credit card required |
-| **Privacy** | RAI3 — no PII sent externally | Query text only; no PII in prompts |
+**Alternatives considered and rejected:**
+- **Gemini 3.5 Flash** — recorded **18,813 ms** p90 latency and **50.0%** citation validity due to four consecutive free-tier `429` rate-limit errors during evaluation (`Q05–Q08`). Offers no measurable advantage over `Gemini 3.5 Flash-Lite` at >11× the all-items p90 latency.
+- **Gemma 4 31B IT** — achieved **100.0%** citation validity (`8/8` answer items) but recorded a p90 latency of **86,958 ms** (median **59,189 ms**), making it unsuitable for interactive user sessions.
 
-**Decision:** Gemini 2.5 Flash-Lite selected for the generation layer.
+**Full evidence:** `docs/week5_model_selection_decision_record.md`, `evaluation/week5_model_results.csv`, and `evaluation/week5_model_results.json`.
 
 **Trade-off accepted:** query text is sent to Google's API. No PII is
 included in prompts (RAI3). The embedding model remains local
@@ -116,15 +113,11 @@ from Section 3.1 above.
    value, not a calibrated threshold. It will be tuned against the Lab 6
    evaluation set.
 
-3. **Generation model: Gemini 2.5 Flash-Lite (real LLM).** The notebook
-   still defaults to `USE_REAL_LLM = False` so the pipeline can be
-   reproduced without an API key (mock LLM echoes the top chunk). The
-   real-LLM configuration — `USE_REAL_LLM = True` with `gemini_llm()`
-   (Gemini 2.5 Flash-Lite, free tier) — was used for the Week 5 smoke
-   tests and the model comparison. See
-   `docs/week5_model_selection_decision_record.md` for the full decision
-   record. To reproduce, set `GEMINI_API_KEY` in Colab Secrets and flip
-   `USE_REAL_LLM = True`.
+3. **Generation model: Gemini 3.5 Flash-Lite (real LLM).** The notebook 
+   (`notebooks/week5_rag_pipeline.ipynb`) is configured with `USE_REAL_LLM = True` 
+   and `LLM_CALL = gemini_llm` (`Gemini 3.5 Flash-Lite`, free tier). To reproduce 
+   the pipeline offline without an API key, set `USE_REAL_LLM = False` to fall back 
+   to `mock_llm()`. For live runs, the API key must be stored in Colab Secrets as `Gemini_API_KEY`. See `docs/week5_model_selection_decision_record.md` for the full decision record.
 
 4. **Source field normalisation.** The Week 3 `prepared_text.jsonl` used
    `source_file` (real filename) plus `source_id`, `url`, `title`, `locator`,
@@ -154,16 +147,11 @@ from Section 3.1 above.
 
 ## 7. Artefact index
 
-| File | Purpose |
-|---|---|
-| `notebooks/week5_rag_pipeline.ipynb` | Runnable RAG pipeline (retrieval + prompt + guardrails + logging) |
-| `notebooks/week5_model_selection.ipynb` | Reproducible multi-model comparison harness |
-| `docs/week5_rag_design.md` | This document |
-| `docs/week5_model_selection_decision_record.md` | MSDR — Gemini 2.5 Flash-Lite selected, with evidence and trade-offs |
-| `data/rag/index.faiss` | FAISS vector index (~3.07 MB, 2,000 chunks, 384-dim) |
-| `data/rag/index_payload.jsonl` | Citation metadata aligned to vector positions |
-| `data/rag/index_manifest.json` | Embedding model, chunk count, source hashes, limitations |
-| `data/rag/logs/rag_run_log.jsonl` | Per-query evidence (real-LLM smoke tests) |
-| `evaluation/week5_private_eval.json` | Golden evaluation dataset (~20–30 items, 5 categories) |
-| `evaluation/week5_model_results.csv` | Per-model comparison metrics |
-| `evaluation/week5_model_results.json` | Per-item detailed results |
+| Artefact | Repository Path | Status / Notes |
+| :--- | :--- | :--- |
+| RAG Pipeline & Model Selection Notebook | `notebooks/week5_rag_pipeline.ipynb` (Model selection in Cells A–F) | Includes ingestion, FAISS indexing, guardrails, smoke test, and 3-model benchmark |
+| RAG Design Document | `docs/week5_rag_design.md` | Updated to `Gemini 3.5 Flash-Lite` and verified evaluation artefacts |
+| Model Selection Decision Record (MSDR) | `docs/week5_model_selection_decision_record.md` | `Gemini 3.5 Flash-Lite` selected |
+| Benchmark Summary Table | `evaluation/week5_model_results.csv` | 16-item evaluation metrics across 3 models |
+| Per-Item Evaluation Log | `evaluation/week5_model_results.json` | Detailed per-query outputs, latencies, and guardrail decisions |
+| Private Evaluation Dataset | `evaluation/week5_private_eval.json` | 16 items (`8/2/2/2/2` category split) |
