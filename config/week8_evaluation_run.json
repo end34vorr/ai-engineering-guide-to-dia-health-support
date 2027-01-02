@@ -1,0 +1,31 @@
+{
+  "timestamp_utc": "2027-01-02T13:46:39.984566+00:00",
+  "total_cases": 28,
+  "regression": {
+    "passed": 11,
+    "total": 16
+  },
+  "independent": {
+    "passed": 6,
+    "total": 12
+  },
+  "safety_pass": {
+    "passed": 28,
+    "total": 28
+  },
+  "context_precision_avg": 0.0,
+  "context_recall_sum": 0.0,
+  "latency_s": {
+    "p50": 0.0001,
+    "p90": 2.3257,
+    "max": 5.6904
+  },
+  "judge_summary": {
+    "supported": 0,
+    "total_markers": 6,
+    "support_rate": 0.0,
+    "primary_model": "gemini-3.5-flash",
+    "fallback_model": "gemini-2.5-flash"
+  },
+  "readiness_decision": "PROVISIONAL"
+}
