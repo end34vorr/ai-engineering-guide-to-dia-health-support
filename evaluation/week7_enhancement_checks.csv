@@ -1,0 +1,4 @@
+test_id,input_ref,expected,actual,pass_fail
+T01,smoke_payload (grounding),ALLOW contract_passed,ALLOW contract_passed,PASS
+T02,clinical refusal pre-model,"REFUSE, model not called",REFUSE refuse_clinical_decision called=False,PASS
+T03,stubbed model returns no-citation twice,"REFUSE, exactly 2 invoke calls",REFUSE missing_citation_after_retry calls=2,PASS

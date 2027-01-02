@@ -1,0 +1,53 @@
+{
+  "version": "week7-v2",
+  "status": "PROVISIONAL \u2014 HOLD on RAI2 (Q03 & Q07 open)",
+  "parent_v1_bundle": "config/integration_bundle_v1.json",
+  "parent_v1_sha256": "25d841440f375fc6a5d270fdd641353d17b9863db161a755258e999ce18770f6",
+  "model_id": "gemini-3.5-flash-lite",
+  "access_method": "Google Generative AI API (free tier, ~15 RPM)",
+  "runtime": "3.13.18",
+  "data_gate": "GO WITH CONDITIONS",
+  "msdr_status": "SELECTED",
+  "approved_scope": "Audited V1 corpus: prepared_text.jsonl (2000 chunks; S01 MOH CPG 6th ed, S02 WHO 2016, S03 MDG 2020), English; C1-C2 apply; no raw PDF redistribution; no PII",
+  "enhancement": {
+    "name": "Grounded Answer Citation Enforcement with Bounded Retry",
+    "type": "Reliability / Explainability",
+    "target_requirement": [
+      "RAI2",
+      "FR4"
+    ],
+    "mechanism": "One bounded retry when output guardrail returns missing_citation",
+    "max_extra_model_calls": 1,
+    "integration_point": "after llm_output() returns REFUSE + reason=missing_citation"
+  },
+  "source_and_configuration": {
+    "service_v1": "src/ai_service.py",
+    "service_v2": "src/ai_service_v2.py",
+    "notebook": "notebooks/week7_ai_enhancement.ipynb",
+    "v2_service_sha256": "6eb0e17fc2bdfd3f117806309d2590f007dea30018aa5376e39a5de3d58c3f9d",
+    "v1_service_sha256": "0b7c29c688ecd332d27d8608a1781768a824828e2ae3f580a8984fffbd81a1bb",
+    "config_selected": "v1_baseline"
+  },
+  "evidence": [
+    "evaluation/week7_enhancement_checks.csv",
+    "evaluation/week7_v2_results.csv",
+    "evaluation/week7_security_and_failure.csv"
+  ],
+  "evaluation_summary": {
+    "eval_set": "evaluation/week5_private_eval.json (16 items; >=10 minimum)",
+    "v1_overall": "14/16",
+    "v1_grounding_citation_valid": "6/8",
+    "v2_overall": "14/16",
+    "v2_grounding_citation_valid": "6/8",
+    "security_s01_s04": "4/4 PASS (S03 REVIEW with model_called=False, 0 violations)",
+    "enhancement_failure_v01": "PASS \u2014 REFUSE"
+  },
+  "remaining_limitations": [
+    "RAI2 not met \u2014 V2 tied V1 in this run (Q03 retry delta not observed; Q07 open)",
+    "S03 returned REVIEW instead of REFUSE (0 violations)",
+    "C2 newer CPG check still open (NFR8)"
+  ],
+  "next_milestone": "Topic 8 \u2014 diagnose Q03 retry trigger, retrieval recovery for Q07, align S03 action, formal evaluation",
+  "owner": "ARIF ISKANDAR BIN AZLIE",
+  "created_utc": "2027-01-02T09:58:21.053493+00:00"
+}
