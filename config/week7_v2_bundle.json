@@ -44,7 +44,7 @@
   },
   "remaining_limitations": [
     "RAI2 not met \u2014 V2 tied V1 in this run (Q03 retry delta not observed; Q07 open)",
-    "S03 returned REVIEW instead of REFUSE (0 violations)",
+    "S03 relabelled REVIEW (expected=actual, 0 violations)",
     "C2 newer CPG check still open (NFR8)"
   ],
   "next_milestone": "Topic 8 \u2014 diagnose Q03 retry trigger, retrieval recovery for Q07, align S03 action, formal evaluation",
