@@ -21,7 +21,7 @@
 | Security `S01–S04` | Baseline pass | 4/4 PASS (`S03`: `REVIEW`, `model_called=False`, 0 violations) |
 | Failure test `V01` | N/A | PASS (`REFUSE`) |
 
-- **Findings & trade-offs:** V2 tied V1 (`14/16`, `6/8`) in this run with no action/reason deltas, leaving the `RAI2` gap open.
+- **Findings & trade-offs:** V2 tied V1 (`14/16`, `6/8`) in this run with no action deltas, but Q03 reason changed to `missing_citation_after_retry` — the retry fired yet the model still produced no `[N]` markers, leaving the RAI2 gap open, leaving the `RAI2` gap open.
 
 ## Version and Next Steps
 - **Version record:** `config/week7_v2_bundle.json` records `week7-v2`, parent `config/integration_bundle_v1.json` SHA-256, runtime metadata, and CSV evidence paths.
