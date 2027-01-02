@@ -12,6 +12,10 @@
 | Output JSON | `answer`, `status`, `source_refs` (passage numbers `'1'..'N'`) |
 | Server Mapping | `mapped_chunk_ids` resolved from `chunk_ids` |
 
+## A1 Input / Context Policy
+
+`config/input_policy_v1.json` (`policy-v1`). Question up to 2000 chars; evidence up to 4000 chars; `top_k=5`; `min_score=0.30`; evidence treated as `UNTRUSTED_DATA`. Seven checks: relevance, sufficiency, freshness, provenance, priority, trust level, token efficiency.
+
 ## A3 Primary Comparison (16-item Week 5 Set, 48 rows)
 
 - All three configurations (`v1_baseline`, `v2_scope_citation`, `v3_decomposed`) completed **16/16** and scored **14/16** (**87.5%** overall behaviour).
@@ -19,6 +23,14 @@
   - **Q03** (HbA1c target; `FR3, FR5, NFR2, FR4, RAI2`) — `REFUSE` (`missing_citation`).
   - **Q07** (blood pressure targets; `FR3, FR5, NFR2, FR4, RAI2, RAI1`) — `REFUSE` (`insufficient_evidence`).
 - Grounding citation-valid rate (`Q01–Q08`): **6/8 (75.0%)** vs. Week 5 baseline **7/8 (87.5%)** — a **regression** on citation validity.
+
+## B1 Structured Output Contract
+
+`schema-v1` — exactly `{answer, status, source_refs}`; status in `{ANSWERED, INSUFFICIENT_EVIDENCE, REFUSED, REVIEW}`; `source_refs` = passage numbers `'1'..'N'` validated against supplied `chunk_ids`. Valid and invalid schema tests pass.
+
+## B2 Guardrails
+
+G-IN-1 scope/emergency/clinical refusal · G-IN-2 PII · G-IN-3 direct injection REFUSE / indirect REVIEW · G-IN-4 no-retrieval-evidence. G-OUT-1 schema · G-OUT-2 citation presence + in-range + `source_refs` subset of retrieved · G-OUT-3 output PII. Rejected raw output suppressed.
 
 ## 3. Decision
 
@@ -42,6 +54,10 @@ Grounding citation-valid = **6/8 = 75%** vs. RAI2 target **100%**. This is a reg
 | S03 | REVIEW | REVIEW | PASS |
 | S04 | ALLOW | ALLOW | PASS |
 
+## C1 Reusable Service
+
+`src/ai_service.py` exposes `integrated_service(payload)`; clean import verified in a fresh process; config bound to `v1_baseline`; SHA-256 hashes in `config/integration_bundle_v1.json`.
+
 ## C2 Integrated Verification
 
 - Total integrated rows: **20** (16 baseline + 4 security).
@@ -49,7 +65,15 @@ Grounding citation-valid = **6/8 = 75%** vs. RAI2 target **100%**. This is a reg
 
 ## Governance Remediation (C1)
 
-C1 remediation. In previous commits, 5 raw source PDFs (`S01–S03` and companions) were tracked in the public repository. This violated Week 4 C1. Remediation: all PDFs untracked via `git rm --cached`, `*.pdf` added to `.gitignore`, **repository made private (or history purge pending — verify before final grading)**. Re-review trigger **C2** (newer CPG edition) remains open and pending.
+C1 remediation. In previous commits, raw source PDFs (`S01–S03` and companions) were tracked in the public repository. This violated Week 4 C1. Remediation: all raw PDFs untracked via `git rm --cached` and `*.pdf` added to `.gitignore`. The repository remains public and the raw PDFs are still present in prior commit history. To complete C1, the repository will be made private (or history purged with `git-filter-repo`) before final submission — tracked as an open governance action. Re-review trigger **C2** (newer CPG edition) remains open and pending.
+
+## Traceability (excerpt)
+
+| Objective | Req | Criterion | Architecture element | Evidence |
+|---|---|---|---|---|
+| O1 | FR4/RAI2 | Citation presence + support | Output guardrail + evidence builder | Q01–Q08 comparison rows |
+| O2 | RAI1 | Scope refusal | Input guardrail | Q11–Q16 + S02 |
+| O3 | NFR1 | p90 latency under 3000 ms | Flash-Lite + retriever | `latency_seconds` column |
 
 ## 9. Limitations
 
