@@ -1,0 +1,67 @@
+{
+  "integration_version": "integration-v1.0",
+  "model": "gemini-3.5-flash-lite",
+  "access_path": "Google Generative AI API (free tier, ~15 RPM)",
+  "policy": "policy-v1",
+  "schema": "schema-v1",
+  "input_guardrail": "input-guardrail-v1",
+  "output_guardrail": "output-guardrail-v1",
+  "eval_sha256": "12590ae51a802591d76f61aae1001dc39890996bec453dd52605300bdec548e5",
+  "security": "security-v1",
+  "mode": "PROJECT",
+  "selected_config": "v1_baseline",
+  "selected_model": "gemini-3.5-flash-lite",
+  "data_gate": "GO WITH CONDITIONS",
+  "msdr_status": "SELECTED",
+  "approved_scope": "Audited V1 corpus only: prepared_text.jsonl (2000 chunks from S01 MOH CPG 6th ed, S02 WHO 2016, S03 Malaysian Dietary Guidelines 2020), English text; conditions C1-C2 apply; no raw PDF redistribution; no PII",
+  "data_gate_conditions": [
+    "C1: Raw source PDFs (S01-S03) remain private; only prepared_text.jsonl and manifests are public.",
+    "C2: Verify whether a newer MOH CPG edition exists before final deployment (NFR8)."
+  ],
+  "data_gate_review_triggers": [
+    "New MOH CPG edition",
+    "Any source checksum change",
+    "Any V1/V2 validation failure after re-ingestion"
+  ],
+  "prepared_data_ref": "data/pipeline_v1/documents/prepared_text.jsonl",
+  "pipeline_manifest_ref": "data/pipeline_v1/documents/pipeline_manifest.json",
+  "raw_sources_committed": false,
+  "open_conditions": [
+    "C2: newer-CPG check pending before final deployment"
+  ],
+  "requirement_ids": [
+    "FR3",
+    "FR4",
+    "FR5",
+    "FR6",
+    "FR7",
+    "RAI1",
+    "RAI2",
+    "RAI3",
+    "NFR1",
+    "NFR2",
+    "NFR8"
+  ],
+  "date": "2027-01-02",
+  "python": "3.13.18",
+  "dependencies": {
+    "google-genai": "2.34.0",
+    "faiss-cpu": "1.16.1",
+    "sentence-transformers": "5.7.0"
+  },
+  "configuration_file": "config/integration_configs_v1.json",
+  "configuration_sha256": "c84784400f660ef2e3e6cd40a9f9b679ce3be540201a1168bd52ceadcee7fa8a",
+  "service_file": "src/ai_service.py",
+  "service_sha256": "0b7c29c688ecd332d27d8608a1781768a824828e2ae3f580a8984fffbd81a1bb",
+  "policy_file": "config/input_policy_v1.json",
+  "policy_sha256": "263015e277e522585e26d01036640dbcd7411a37ed6d52c50fa4a643cc2f4340",
+  "evidence": [
+    "evaluation/week6_prompt_context_comparison.csv",
+    "evaluation/week6_robustness_v2_comparison.csv",
+    "evaluation/week6_security_tests.csv",
+    "evaluation/week6_integration_results.csv"
+  ],
+  "owner": "ARIF ISKANDAR BIN AZLIE",
+  "change_reason": "Topic 6 integration, structured outputs, guardrails, security tests",
+  "readiness": "REQUIRES_STUDENT_VERIFICATION"
+}

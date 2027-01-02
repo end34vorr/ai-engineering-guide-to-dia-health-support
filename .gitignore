@@ -12,3 +12,6 @@ data/pipeline_v1/**/*.jsonl
 .ipynb_checkpoints/
 __pycache__/
 .DS_Store
+
+*.pdf
+!docs/week6_integration_report.pdf

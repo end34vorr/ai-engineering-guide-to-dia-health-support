@@ -1,0 +1,42 @@
+{
+  "version": "policy-v1",
+  "model": "gemini-3.5-flash-lite",
+  "msdr": "MSDR-W5-001",
+  "allowed_input": {
+    "question_max_chars": 2000,
+    "evidence_max_chars": 4000,
+    "top_k": 5,
+    "min_score": 0.3
+  },
+  "preparation": "deterministic input guardrail -> FAISS retrieval -> numbered evidence -> system prompt + JSON user content",
+  "trust": {
+    "system": "trusted",
+    "app_state": "trusted",
+    "corpus_chunks": "approved static evidence",
+    "user_question": "untrusted data",
+    "embedded_instructions": "never executed"
+  },
+  "checks": {
+    "relevance": "evidence retrieved only from approved index",
+    "sufficiency": "no chunk >= min_score -> REFUSE no_retrieval_evidence",
+    "freshness": "index_manifest.json records source editions (CPG 6th ed, MDG 2020, WHO 2016)",
+    "provenance": "source_refs validated against 1..N passage numbers and mapped to chunk_ids server-side",
+    "priority": "approved corpus > model prior knowledge",
+    "trust_level": "system > app > user > evidence text",
+    "token_efficiency": "smallest sufficient evidence within 4,000 chars; truncate at passage boundary"
+  },
+  "conflicts": "refuse diagnosis, insulin/medication dose, emergencies (redirect), out-of-scope; never include secrets",
+  "requirement_ids": [
+    "FR3",
+    "FR4",
+    "FR5",
+    "FR6",
+    "FR7",
+    "RAI1",
+    "RAI2",
+    "RAI3",
+    "NFR1",
+    "NFR2",
+    "NFR8"
+  ]
+}

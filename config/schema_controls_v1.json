@@ -1,0 +1,16 @@
+{
+  "schema": "schema-v1",
+  "input_guardrail": "input-guardrail-v1",
+  "output_guardrail": "output-guardrail-v1",
+  "controls": [
+    "G-IN-1",
+    "G-IN-2",
+    "G-IN-3",
+    "G-IN-4",
+    "G-OUT-1",
+    "G-OUT-2",
+    "G-OUT-3"
+  ],
+  "citation_rule": "ANSWERED requires >=1 in-range [N] marker and source_refs subset of 1..N mapped to chunk_ids",
+  "scope": "T2DM education only; refuse clinical decisions, emergencies, out-of-scope"
+}
